@@ -1,3 +1,30 @@
-/* You can add global styles to this file, and also import other style files */
-
 @import 'tailwindcss';
+@source '.';
+
+@theme {
+  --font-sans: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Newsreader', ui-serif, Georgia, serif;
+  --color-paper: #f3efe6;
+  --color-card: #fbf9f4;
+  --color-ink: #1a1814;
+  --color-line: #e3d9c8;
+  --color-moss: #1d6b45;
+  --color-moss-deep: #144a31;
+  --color-muted: #5e574e;
+  --color-clay: #7a2e22;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+}
