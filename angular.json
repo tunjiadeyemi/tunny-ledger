@@ -4,7 +4,7 @@
   "cli": {
     "packageManager": "npm",
     "cache": {
-      "path": ".cache/angular"
+      "path": ".cache/ng"
     }
   },
   "newProjectRoot": "projects",
