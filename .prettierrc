@@ -1,0 +1,14 @@
+{
+  "useTabs": false,
+  "singleQuote": true,
+  "trailingComma": "none",
+  "printWidth": 100,
+  "overrides": [
+    {
+      "files": ["*.ts", "*.tsx", "*.js", "*.jsx", "*.json", "*.md"],
+      "options": {
+        "svelteBracketNewLine": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+.angular
+.node_modules
+.dist
+.build
+.cache
+.logs
+.temp
+.backup
+node_modules
