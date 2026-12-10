@@ -1,13 +1,16 @@
 import { Routes } from '@angular/router';
+import { redirectSignedIn, requireSession } from '@/auth/session.guard';
 
 export const routes: Routes = [
   {
     path: 'sign-in',
     title: 'Sign in · Tunji Ledger',
+    canActivate: [redirectSignedIn],
     loadComponent: () => import('./pages/sign-in/sign-in').then((m) => m.SignIn),
   },
   {
     path: '',
+    canActivate: [requireSession],
     loadComponent: () => import('./layout/shell/shell').then((m) => m.Shell),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'wallet' },

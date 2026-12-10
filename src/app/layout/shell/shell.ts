@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { SessionStore } from '@/auth/session-store';
 
 @Component({
   selector: 'app-shell',
@@ -31,12 +32,16 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
                 Send
               </a>
             </nav>
-            <a
-              routerLink="/sign-in"
-              class="rounded-full px-3 py-1.5 text-sm font-semibold text-moss hover:text-moss-deep"
-            >
-              Sign in
-            </a>
+            @if (session.account(); as account) {
+              <span class="px-2 text-sm text-muted">{{ account.displayName }}</span>
+              <button
+                type="button"
+                class="rounded-full px-3 py-1.5 text-sm font-semibold text-moss hover:text-moss-deep"
+                (click)="signOut()"
+              >
+                Sign out
+              </button>
+            }
           </div>
         </div>
       </header>
@@ -46,4 +51,12 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
     </div>
   `,
 })
-export class Shell {}
+export class Shell {
+  protected readonly session = inject(SessionStore);
+  private readonly router = inject(Router);
+
+  protected signOut(): void {
+    this.session.clear();
+    void this.router.navigateByUrl('/sign-in');
+  }
+}
