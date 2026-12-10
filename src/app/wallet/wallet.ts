@@ -4,10 +4,10 @@ import { RouterLink } from '@angular/router';
 
 import { forkJoin } from 'rxjs';
 
-import { apiErrorMessage } from '@/http/api-error';
-import { LedgerApi } from '@/http/ledger-api';
-import { TransactionResponse, WalletResponse } from '@/http/ledger.models';
-import { formatCents } from '../../money';
+import { apiErrorMessage } from '@/core/http/api-error';
+import { LedgerApi } from '@/core/http/ledger-api';
+import { TransactionResponse, WalletResponse } from '@/core/http/ledger.models';
+import { formatCents } from '@/shared/money';
 
 type LoadStatus = 'loading' | 'ready' | 'error';
 

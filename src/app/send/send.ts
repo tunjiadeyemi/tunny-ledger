@@ -5,10 +5,10 @@ import { FormField, form, required } from '@angular/forms/signals';
 
 import { finalize } from 'rxjs';
 
-import { apiErrorMessage } from '@/http/api-error';
-import { LedgerApi } from '@/http/ledger-api';
-import { ApiErrorBody, TransferResponse } from '@/http/ledger.models';
-import { dollarsToCents, formatCents } from '../../money';
+import { apiErrorMessage } from '@/core/http/api-error';
+import { LedgerApi } from '@/core/http/ledger-api';
+import { ApiErrorBody, TransferResponse } from '@/core/http/ledger.models';
+import { dollarsToCents, formatCents } from '@/shared/money';
 
 @Component({
   selector: 'app-send',

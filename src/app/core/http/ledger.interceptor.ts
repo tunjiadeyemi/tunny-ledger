@@ -10,7 +10,7 @@ import { Router } from '@angular/router';
 
 import { Observable, catchError, retry, switchMap, throwError, timer } from 'rxjs';
 
-import { SessionStore } from '@/auth/session-store';
+import { SessionStore } from '@/core/auth/session-store';
 
 const ALREADY_REFRESHED = new HttpContextToken<boolean>(() => false);
 

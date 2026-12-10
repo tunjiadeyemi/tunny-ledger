@@ -3,7 +3,7 @@ import { Service, inject } from '@angular/core';
 
 import { Observable, map, tap } from 'rxjs';
 
-import { SessionStore } from '@/auth/session-store';
+import { SessionStore } from '@/core/auth/session-store';
 import {
   AuthResponse,
   TransactionPageResponse,

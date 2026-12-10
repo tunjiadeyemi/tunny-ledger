@@ -25,7 +25,7 @@ module.exports = [
             {
               regex: String.raw`^\.{1,2}/(?:.+/)?(?:http|auth)(?:/|$)`,
               message:
-                'Import http and auth through the @/ alias, for example @/http/ledger-api or @/auth/session-store.',
+                'Import http and auth through the @/ alias, for example @/core/http/ledger-api or @/core/auth/session-store.',
             },
           ],
         },

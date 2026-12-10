@@ -3,7 +3,7 @@ import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/
 import { provideClientHydration } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 
-import { ledgerInterceptor } from '@/http/ledger.interceptor';
+import { ledgerInterceptor } from '@/core/http/ledger.interceptor';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {

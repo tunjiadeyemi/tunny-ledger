@@ -6,8 +6,8 @@ import { Router, RouterLink } from '@angular/router';
 
 import { finalize } from 'rxjs';
 
-import { apiErrorMessage } from '@/http/api-error';
-import { LedgerApi } from '@/http/ledger-api';
+import { apiErrorMessage } from '@/core/http/api-error';
+import { LedgerApi } from '@/core/http/ledger-api';
 
 @Component({
   selector: 'app-sign-in',

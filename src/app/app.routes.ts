@@ -1,13 +1,13 @@
 import { Routes } from '@angular/router';
 
-import { redirectSignedIn, requireSession } from '@/auth/session.guard';
+import { redirectSignedIn, requireSession } from '@/core/auth/session.guard';
 
 export const routes: Routes = [
   {
     path: 'sign-in',
     title: 'Sign in · Tunji Ledger',
     canActivate: [redirectSignedIn],
-    loadComponent: () => import('./pages/sign-in/sign-in').then((m) => m.SignIn),
+    loadComponent: () => import('./sign-in/sign-in').then((m) => m.SignIn),
   },
   {
     path: '',
@@ -18,12 +18,12 @@ export const routes: Routes = [
       {
         path: 'wallet',
         title: 'Wallet · Tunji Ledger',
-        loadComponent: () => import('./pages/wallet/wallet').then((m) => m.Wallet),
+        loadComponent: () => import('./wallet/wallet').then((m) => m.Wallet),
       },
       {
         path: 'send',
         title: 'Send · Tunji Ledger',
-        loadComponent: () => import('./pages/send/send').then((m) => m.Send),
+        loadComponent: () => import('./send/send').then((m) => m.Send),
       },
     ],
   },

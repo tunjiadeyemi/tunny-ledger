@@ -5,7 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SessionStore } from '@/auth/session-store';
+import { SessionStore } from '@/core/auth/session-store';
 import { LedgerApi } from './ledger-api';
 import { LEDGER_RETRY_DELAYS_MS, ledgerInterceptor } from './ledger.interceptor';
 import { AuthResponse } from './ledger.models';
