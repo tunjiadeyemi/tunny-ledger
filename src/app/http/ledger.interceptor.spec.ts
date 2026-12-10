@@ -1,12 +1,14 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter, Router } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { SessionStore } from '@/auth/session-store';
-import { AuthResponse } from './ledger.models';
-import { LEDGER_RETRY_DELAYS_MS, ledgerInterceptor } from './ledger.interceptor';
 import { LedgerApi } from './ledger-api';
+import { LEDGER_RETRY_DELAYS_MS, ledgerInterceptor } from './ledger.interceptor';
+import { AuthResponse } from './ledger.models';
 
 function waitForTimers(): Promise<void> {
   return new Promise((resolve) => {

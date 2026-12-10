@@ -1,6 +1,8 @@
 import { HttpBackend, HttpClient } from '@angular/common/http';
 import { Service, computed, inject, signal } from '@angular/core';
+
 import { Observable, finalize, map, shareReplay, tap, throwError } from 'rxjs';
+
 import { AuthResponse, LedgerAccount } from '@/http/ledger.models';
 
 /** Access and refresh tokens stay in memory. Reloading the page signs the user out. */

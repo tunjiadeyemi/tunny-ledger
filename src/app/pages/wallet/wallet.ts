@@ -1,13 +1,13 @@
-import { RouterLink } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 
 import { forkJoin } from 'rxjs';
 
-import { formatCents } from '../../money';
 import { apiErrorMessage } from '@/http/api-error';
 import { LedgerApi } from '@/http/ledger-api';
 import { TransactionResponse, WalletResponse } from '@/http/ledger.models';
+import { formatCents } from '../../money';
 
 type LoadStatus = 'loading' | 'ready' | 'error';
 

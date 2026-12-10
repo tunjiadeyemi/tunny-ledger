@@ -1,5 +1,6 @@
 // @ts-check
 const tseslint = require('typescript-eslint');
+const importGroups = require('./eslint/import-groups');
 
 /** @type {import('eslint').Linter.Config[]} */
 module.exports = [
@@ -8,7 +9,15 @@ module.exports = [
     languageOptions: {
       parser: tseslint.parser,
     },
+    plugins: {
+      tunji: {
+        rules: {
+          'import-groups': importGroups,
+        },
+      },
+    },
     rules: {
+      'tunji/import-groups': 'error',
       'no-restricted-imports': [
         'error',
         {
