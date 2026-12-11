@@ -9,6 +9,7 @@ import { apiErrorMessage } from '@/core/http/api-error';
 import { LedgerApi } from '@/core/http/ledger-api';
 import { ApiErrorBody, TransferResponse } from '@/core/http/ledger.models';
 import { dollarsToCents, formatCents } from '@/shared/money';
+import { WalletStore } from '@/wallet/wallet-store';
 
 @Component({
   selector: 'app-send',
@@ -79,11 +80,16 @@ import { dollarsToCents, formatCents } from '@/shared/money';
           {{ formatCents(sent.balanceCents) }}.
         }
       </p>
+    } @else if (ledger.pending(); as pending) {
+      <p role="status" class="mt-4 max-w-md text-sm text-muted">
+        Sending {{ formatCents(pending.amountCents) }} to {{ pending.recipient }}…
+      </p>
     }
   `,
 })
 export class Send {
   private readonly api = inject(LedgerApi);
+  private readonly ledger = inject(WalletStore);
   private readonly destroyRef = inject(DestroyRef);
   private readonly draft = signal({ recipient: '', amount: '' });
   private idempotencyKey = crypto.randomUUID();
@@ -125,25 +131,26 @@ export class Send {
       return;
     }
 
+    const recipient = this.transferForm.recipient().value().trim();
     this.submitting.set(true);
     this.amountFormatError.set(false);
     this.errorMessage.set('');
+    this.ledger.beginTransfer({ recipient, amountCents });
     this.api
-      .transfer(
-        { recipient: this.transferForm.recipient().value().trim(), amountCents },
-        this.idempotencyKey,
-      )
+      .transfer({ recipient, amountCents }, this.idempotencyKey)
       .pipe(
         finalize(() => this.submitting.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         next: (receipt) => {
+          this.ledger.applyTransfer(receipt);
           this.receipt.set(receipt);
           this.idempotencyKey = crypto.randomUUID();
           this.transferForm().reset({ recipient: '', amount: '' });
         },
         error: (error: unknown) => {
+          this.ledger.failTransfer();
           this.errorMessage.set(apiErrorMessage(error, 'The transfer could not be sent.'));
           if (isIdempotencyMismatch(error)) {
             this.idempotencyKey = crypto.randomUUID();

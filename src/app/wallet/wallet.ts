@@ -78,12 +78,21 @@ import { WalletStore } from './wallet-store';
             </button>
           </div>
         }
-        @if (store.transactions().length === 0) {
+        @if (store.transactions().length === 0 && !store.pending()) {
           <p class="mt-4 border-t border-line pt-4 text-muted">
             {{ store.query().trim() ? 'No transactions match that filter.' : 'No transactions yet.' }}
           </p>
         } @else {
           <ul class="mt-4 border-t border-line">
+            @if (store.pending(); as pending) {
+              <li class="flex items-baseline justify-between gap-4 border-b border-line py-3">
+                <div>
+                  <p class="text-ink">{{ pending.recipient }}</p>
+                  <p class="text-sm text-muted">Pending</p>
+                </div>
+                <p class="font-medium text-ink tabular-nums">{{ formatCents(-pending.amountCents) }}</p>
+              </li>
+            }
             @for (transaction of store.transactions(); track transaction.id) {
               <li class="flex items-baseline justify-between gap-4 border-b border-line py-3">
                 <div>

@@ -6,18 +6,33 @@ import { EMPTY, Subject, catchError, filter, map, of, switchMap } from 'rxjs';
 import { SessionStore } from '@/core/auth/session-store';
 import { apiErrorMessage } from '@/core/http/api-error';
 import { LedgerApi } from '@/core/http/ledger-api';
-import { TransactionResponse, WalletResponse } from '@/core/http/ledger.models';
+import { TransactionResponse, TransferResponse, WalletResponse } from '@/core/http/ledger.models';
+
+export interface PendingTransfer {
+  recipient: string;
+  amountCents: number;
+}
+
+interface BalanceTicket {
+  generation: number;
+}
+
+interface ActivityTicket extends BalanceTicket {
+  query: string;
+}
 
 /**
  * One balance for the header and the wallet card.
  * A new activity search unsubscribes the previous one, so a slow response cannot overwrite a newer filter.
+ * A transfer bumps the generation, so a balance read that started earlier is ignored.
  */
 @Service()
 export class WalletStore {
   private readonly api = inject(LedgerApi);
   private readonly session = inject(SessionStore);
-  private readonly balanceRequests = new Subject<void | null>();
-  private readonly activityRequests = new Subject<string | null>();
+  private readonly balanceRequests = new Subject<BalanceTicket | null>();
+  private readonly activityRequests = new Subject<ActivityTicket | null>();
+  private balanceGeneration = 0;
   private balanceReady = false;
   private activityReady = false;
   private failed = false;
@@ -29,6 +44,7 @@ export class WalletStore {
   readonly errorMessage = signal('');
   readonly activityError = signal('');
   readonly activityPending = signal(false);
+  readonly pending = signal<PendingTransfer | null>(null);
 
   constructor() {
     this.balanceRequests
@@ -37,13 +53,18 @@ export class WalletStore {
           request === null
             ? EMPTY
             : this.api.wallet().pipe(
-                map((wallet) => ({ ok: true as const, wallet })),
-                catchError((error: unknown) => of({ ok: false as const, error })),
+                map((wallet) => ({ ok: true as const, generation: request.generation, wallet })),
+                catchError((error: unknown) =>
+                  of({ ok: false as const, generation: request.generation, error }),
+                ),
               ),
         ),
         takeUntilDestroyed(),
       )
       .subscribe((result) => {
+        if (result.generation !== this.balanceGeneration) {
+          return;
+        }
         if (!result.ok) {
           if (this.wallet() === null) {
             this.failed = true;
@@ -62,17 +83,26 @@ export class WalletStore {
 
     this.activityRequests
       .pipe(
-        switchMap((query) =>
-          query === null
+        switchMap((request) =>
+          request === null
             ? EMPTY
-            : this.api.transactions(query).pipe(
-                map((page) => ({ ok: true as const, items: page.items })),
-                catchError((error: unknown) => of({ ok: false as const, error })),
+            : this.api.transactions(request.query).pipe(
+                map((page) => ({
+                  ok: true as const,
+                  generation: request.generation,
+                  items: page.items,
+                })),
+                catchError((error: unknown) =>
+                  of({ ok: false as const, generation: request.generation, error }),
+                ),
               ),
         ),
         takeUntilDestroyed(),
       )
       .subscribe((result) => {
+        if (result.generation !== this.balanceGeneration) {
+          return;
+        }
         this.activityPending.set(false);
         if (!result.ok) {
           if (!this.activityReady && this.wallet() === null) {
@@ -112,8 +142,8 @@ export class WalletStore {
     } else {
       this.activityPending.set(true);
     }
-    this.balanceRequests.next();
-    this.activityRequests.next(this.query().trim());
+    this.balanceRequests.next({ generation: this.balanceGeneration });
+    this.activityRequests.next({ generation: this.balanceGeneration, query: this.query().trim() });
   }
 
   setQuery(query: string): void {
@@ -122,16 +152,57 @@ export class WalletStore {
     if (this.status() === 'ready') {
       this.activityPending.set(true);
     }
-    this.activityRequests.next(query.trim());
+    this.activityRequests.next({ generation: this.balanceGeneration, query: query.trim() });
   }
 
   retryActivity(): void {
     this.activityError.set('');
     this.activityPending.set(true);
-    this.activityRequests.next(this.query().trim());
+    this.activityRequests.next({
+      generation: this.balanceGeneration,
+      query: this.query().trim(),
+    });
+  }
+
+  /** Shows the transfer as pending without changing the balance. */
+  beginTransfer(transfer: PendingTransfer): void {
+    this.pending.set(transfer);
+  }
+
+  /** Drops the pending transfer. The last server balance stays. */
+  failTransfer(): void {
+    this.pending.set(null);
+  }
+
+  /**
+   * Replaces the pending transfer with the server receipt.
+   * Balance reads started before this call are ignored.
+   */
+  applyTransfer(receipt: TransferResponse): void {
+    this.balanceGeneration += 1;
+    this.balanceRequests.next(null);
+    this.activityRequests.next(null);
+    this.pending.set(null);
+    this.failed = false;
+    this.activityPending.set(false);
+    this.activityError.set('');
+    const accountMask = this.wallet()?.accountMask ?? this.session.account()?.accountMask ?? '';
+    this.wallet.set({
+      balanceCents: receipt.balanceCents,
+      currency: 'USD',
+      accountMask,
+    });
+    this.balanceReady = true;
+    if (this.matchesQuery(receipt.transaction)) {
+      const rest = this.transactions().filter((item) => item.id !== receipt.transaction.id);
+      this.transactions.set([receipt.transaction, ...rest]);
+    }
+    this.activityReady = true;
+    this.status.set('ready');
   }
 
   clear(): void {
+    this.balanceGeneration += 1;
     this.failed = false;
     this.balanceReady = false;
     this.activityReady = false;
@@ -142,8 +213,19 @@ export class WalletStore {
     this.errorMessage.set('');
     this.activityError.set('');
     this.activityPending.set(false);
+    this.pending.set(null);
     this.balanceRequests.next(null);
     this.activityRequests.next(null);
+  }
+
+  private matchesQuery(transaction: TransactionResponse): boolean {
+    const needle = this.query().trim().toLowerCase();
+    if (!needle) {
+      return true;
+    }
+    return `${transaction.counterparty} ${transaction.description} ${transaction.accountMask}`
+      .toLowerCase()
+      .includes(needle);
   }
 
   private markReady(): void {

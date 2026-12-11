@@ -5,8 +5,20 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { SessionStore } from '@/core/auth/session-store';
-import { TransactionResponse } from '@/core/http/ledger.models';
+import { TransactionResponse, TransferResponse } from '@/core/http/ledger.models';
 import { WalletStore } from './wallet-store';
+
+function receipt(balanceCents: number): TransferResponse {
+  return {
+    id: 'transfer-1',
+    recipient: 'Linden Market',
+    amountCents: 1_250,
+    balanceCents,
+    createdAt: '2026-12-11T01:00:00.000Z',
+    replayed: false,
+    transaction: transaction('txn-linden', 'Linden Market'),
+  };
+}
 
 function transaction(id: string, counterparty: string): TransactionResponse {
   return {
@@ -99,6 +111,52 @@ describe('WalletStore', () => {
     });
 
     expect(store.transactions().map((item) => item.id)).toEqual(['harbor']);
+    expect(store.wallet()?.balanceCents).toBe(513_729);
+  });
+
+  it('keeps the last server balance until the transfer receipt replaces it', () => {
+    store.load();
+    httpMock.expectOne('/api/wallet').flush({
+      balanceCents: 513_729,
+      currency: 'USD',
+      accountMask: '•••• 4412',
+    });
+    expectTransactions().flush({
+      items: [transaction('rent', 'Harbor Rent')],
+      total: 1,
+      limit: 40,
+      offset: 0,
+    });
+
+    store.load();
+    const staleBalance = httpMock.expectOne('/api/wallet');
+    const staleActivity = expectTransactions();
+    store.beginTransfer({ recipient: 'Linden Market', amountCents: 1_250 });
+
+    expect(store.pending()?.amountCents).toBe(1_250);
+    expect(store.wallet()?.balanceCents).toBe(513_729);
+
+    store.applyTransfer(receipt(500_000));
+
+    expect(staleBalance.cancelled).toBe(true);
+    expect(staleActivity.cancelled).toBe(true);
+    expect(store.pending()).toBeNull();
+    expect(store.wallet()?.balanceCents).toBe(500_000);
+    expect(store.transactions().map((item) => item.id)).toEqual(['txn-linden', 'rent']);
+  });
+
+  it('drops a pending transfer without changing the balance', () => {
+    store.load();
+    httpMock.expectOne('/api/wallet').flush({
+      balanceCents: 513_729,
+      currency: 'USD',
+      accountMask: '•••• 4412',
+    });
+    expectTransactions().flush({ items: [], total: 0, limit: 40, offset: 0 });
+    store.beginTransfer({ recipient: 'Linden Market', amountCents: 1_250 });
+    store.failTransfer();
+
+    expect(store.pending()).toBeNull();
     expect(store.wallet()?.balanceCents).toBe(513_729);
   });
 
