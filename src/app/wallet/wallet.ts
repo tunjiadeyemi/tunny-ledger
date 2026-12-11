@@ -48,7 +48,10 @@ import { WalletStore } from './wallet-store';
 
       <section aria-labelledby="activity-heading" class="mt-10">
         <div class="flex flex-wrap items-end justify-between gap-4">
-          <h2 id="activity-heading" class="font-serif text-2xl tracking-tight text-ink">Activity</h2>
+          <div class="flex items-baseline gap-3">
+            <h2 id="activity-heading" class="font-serif text-2xl tracking-tight text-ink">Activity</h2>
+            <p class="text-sm text-muted tabular-nums">{{ store.transactions().length }}</p>
+          </div>
           <div class="w-full sm:w-64">
             <label for="activity-filter" class="text-sm font-medium text-ink">Filter</label>
             <input

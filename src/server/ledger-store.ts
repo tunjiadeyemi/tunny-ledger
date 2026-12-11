@@ -7,8 +7,8 @@ export const ACCESS_TOKEN_TTL_MS = 45_000;
 export const REFRESH_TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
 
 const OPENING_CENTS = 640_000;
-const HISTORY_LENGTH = 120;
-const PAYROLL_CENTS = 210_000;
+const HISTORY_LENGTH = 2_000;
+const PAYROLL_CENTS = 250_000;
 const RENT_CENTS = 125_000;
 const MAX_TRANSFER_CENTS = 1_000_000_00;
 
@@ -350,7 +350,7 @@ function seedHistory(now: number): LedgerTransaction[] {
 
     balance += amountCents;
     chronological.push({
-      id: `txn-${String(index + 1).padStart(3, '0')}`,
+      id: `txn-${String(index + 1).padStart(4, '0')}`,
       postedAt: new Date(now - (HISTORY_LENGTH - index) * 24 * 60 * 60 * 1000).toISOString(),
       description,
       counterparty,

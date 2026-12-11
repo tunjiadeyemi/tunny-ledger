@@ -10,9 +10,9 @@ import {
 describe('LedgerStore', () => {
   it('keeps a reconciled history and a positive balance', () => {
     const store = new LedgerStore(() => Date.parse('2026-06-01T12:00:00.000Z'));
-    const page = store.listTransactions({ q: '', limit: 200, offset: 0 });
-    expect(page.total).toBe(120);
-    expect(page.items).toHaveLength(120);
+    const page = store.listTransactions({ q: '', limit: 2_000, offset: 0 });
+    expect(page.total).toBe(2_000);
+    expect(page.items).toHaveLength(2_000);
 
     let balance = 640_000;
     for (const transaction of [...page.items].reverse()) {

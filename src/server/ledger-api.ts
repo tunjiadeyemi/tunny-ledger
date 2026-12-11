@@ -217,7 +217,7 @@ function readChaosMode(req: Request): 'delay' | 'error' | 'expire' | 'off' | 'in
 }
 
 function readPage(req: Request): { q: string; limit: number; offset: number } {
-  const limit = wholeNumber(req.query['limit'], 40, 1, 200);
+  const limit = wholeNumber(req.query['limit'], 40, 1, 2_000);
   const offset = wholeNumber(req.query['offset'], 0, 0, 10_000);
   const q = typeof req.query['q'] === 'string' ? req.query['q'].trim() : '';
   return { q, limit, offset };

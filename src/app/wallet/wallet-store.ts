@@ -86,7 +86,7 @@ export class WalletStore {
         switchMap((request) =>
           request === null
             ? EMPTY
-            : this.api.transactions(request.query).pipe(
+            : this.api.transactions(request.query, 2_000).pipe(
                 map((page) => ({
                   ok: true as const,
                   generation: request.generation,
