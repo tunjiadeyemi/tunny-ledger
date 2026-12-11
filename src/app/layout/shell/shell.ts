@@ -2,6 +2,8 @@ import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { SessionStore } from '@/core/auth/session-store';
+import { formatCents } from '@/shared/money';
+import { WalletStore } from '@/wallet/wallet-store';
 
 @Component({
   selector: 'app-shell',
@@ -33,6 +35,11 @@ import { SessionStore } from '@/core/auth/session-store';
                 Send
               </a>
             </nav>
+            @if (ledger.wallet(); as snapshot) {
+              <span class="px-2 text-sm font-medium text-ink tabular-nums">
+                {{ formatCents(snapshot.balanceCents) }}
+              </span>
+            }
             @if (session.account(); as account) {
               <span class="px-2 text-sm text-muted">{{ account.displayName }}</span>
               <button
@@ -54,9 +61,12 @@ import { SessionStore } from '@/core/auth/session-store';
 })
 export class Shell {
   protected readonly session = inject(SessionStore);
+  protected readonly ledger = inject(WalletStore);
+  protected readonly formatCents = formatCents;
   private readonly router = inject(Router);
 
   protected signOut(): void {
+    this.ledger.clear();
     this.session.clear();
     void this.router.navigateByUrl('/sign-in');
   }

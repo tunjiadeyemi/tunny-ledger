@@ -27,10 +27,13 @@ export class LedgerApi {
     return this.http.get<WalletResponse>('/api/wallet');
   }
 
-  transactions(limit = 40): Observable<TransactionPageResponse> {
-    return this.http.get<TransactionPageResponse>('/api/transactions', {
-      params: { limit },
-    });
+  transactions(query = '', limit = 40): Observable<TransactionPageResponse> {
+    const params: Record<string, string | number> = { limit };
+    const q = query.trim();
+    if (q) {
+      params['q'] = q;
+    }
+    return this.http.get<TransactionPageResponse>('/api/transactions', { params });
   }
 
   transfer(

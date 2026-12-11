@@ -1,15 +1,8 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { forkJoin } from 'rxjs';
-
-import { apiErrorMessage } from '@/core/http/api-error';
-import { LedgerApi } from '@/core/http/ledger-api';
-import { TransactionResponse, WalletResponse } from '@/core/http/ledger.models';
 import { formatCents } from '@/shared/money';
-
-type LoadStatus = 'loading' | 'ready' | 'error';
+import { WalletStore } from './wallet-store';
 
 @Component({
   selector: 'app-wallet',
@@ -28,20 +21,20 @@ type LoadStatus = 'loading' | 'ready' | 'error';
       </a>
     </div>
 
-    @if (status() === 'loading') {
+    @if (store.status() === 'loading') {
       <p role="status" class="mt-8 text-muted">Loading your balance…</p>
-    } @else if (status() === 'error') {
+    } @else if (store.status() === 'error') {
       <div class="mt-8 rounded-xl border border-line bg-card px-6 py-7" role="alert">
-        <p class="text-clay">{{ errorMessage() }}</p>
+        <p class="text-clay">{{ store.errorMessage() }}</p>
         <button
           type="button"
           class="mt-4 rounded-md bg-ink px-4 py-2 text-sm font-semibold text-paper"
-          (click)="load()"
+          (click)="store.load()"
         >
           Try again
         </button>
       </div>
-    } @else if (wallet(); as snapshot) {
+    } @else if (store.wallet(); as snapshot) {
       <section
         aria-labelledby="balance-heading"
         class="mt-8 rounded-xl border border-line bg-card px-6 py-7"
@@ -54,12 +47,44 @@ type LoadStatus = 'loading' | 'ready' | 'error';
       </section>
 
       <section aria-labelledby="activity-heading" class="mt-10">
-        <h2 id="activity-heading" class="font-serif text-2xl tracking-tight text-ink">Activity</h2>
-        @if (transactions().length === 0) {
-          <p class="mt-4 border-t border-line pt-4 text-muted">No transactions yet.</p>
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <h2 id="activity-heading" class="font-serif text-2xl tracking-tight text-ink">Activity</h2>
+          <div class="w-full sm:w-64">
+            <label for="activity-filter" class="text-sm font-medium text-ink">Filter</label>
+            <input
+              id="activity-filter"
+              class="mt-1.5 w-full rounded-md border border-line bg-card px-3 py-2 text-ink"
+              type="search"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Name or description"
+              [value]="store.query()"
+              (input)="onFilter($event)"
+            />
+          </div>
+        </div>
+        @if (store.activityPending()) {
+          <p role="status" class="mt-3 text-sm text-muted">Updating activity…</p>
+        }
+        @if (store.activityError()) {
+          <div class="mt-3" role="alert">
+            <p class="text-clay">{{ store.activityError() }}</p>
+            <button
+              type="button"
+              class="mt-3 rounded-md bg-ink px-4 py-2 text-sm font-semibold text-paper"
+              (click)="store.retryActivity()"
+            >
+              Try again
+            </button>
+          </div>
+        }
+        @if (store.transactions().length === 0) {
+          <p class="mt-4 border-t border-line pt-4 text-muted">
+            {{ store.query().trim() ? 'No transactions match that filter.' : 'No transactions yet.' }}
+          </p>
         } @else {
           <ul class="mt-4 border-t border-line">
-            @for (transaction of transactions(); track transaction.id) {
+            @for (transaction of store.transactions(); track transaction.id) {
               <li class="flex items-baseline justify-between gap-4 border-b border-line py-3">
                 <div>
                   <p class="text-ink">{{ transaction.counterparty }}</p>
@@ -84,42 +109,23 @@ type LoadStatus = 'loading' | 'ready' | 'error';
   `
 })
 export class Wallet {
-  private readonly api = inject(LedgerApi);
-  private readonly destroyRef = inject(DestroyRef);
+  protected readonly store = inject(WalletStore);
   private readonly postedOnFormat = new Intl.DateTimeFormat('en-US', {
     month: 'short',
-    day: 'numeric'
+    day: 'numeric',
   });
 
   protected readonly formatCents = formatCents;
-  protected readonly status = signal<LoadStatus>('loading');
-  protected readonly errorMessage = signal('');
-  protected readonly wallet = signal<WalletResponse | null>(null);
-  protected readonly transactions = signal<TransactionResponse[]>([]);
 
   constructor() {
-    this.load();
+    this.store.load();
   }
 
-  protected load(): void {
-    this.status.set('loading');
-    this.errorMessage.set('');
-    forkJoin({
-      wallet: this.api.wallet(),
-      activity: this.api.transactions()
-    })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: ({ wallet, activity }) => {
-          this.wallet.set(wallet);
-          this.transactions.set(activity.items);
-          this.status.set('ready');
-        },
-        error: (error: unknown) => {
-          this.status.set('error');
-          this.errorMessage.set(apiErrorMessage(error, 'The wallet could not be loaded.'));
-        }
-      });
+  protected onFilter(event: Event): void {
+    const target = event.target;
+    if (target instanceof HTMLInputElement) {
+      this.store.setQuery(target.value);
+    }
   }
 
   protected postedOn(iso: string): string {
